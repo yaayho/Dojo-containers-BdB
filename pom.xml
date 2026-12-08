@@ -20,7 +20,7 @@
   <description>Aplicación bancaria demostrativa para taller Docker</description>
 
   <properties>
-    <java.version>26</java.version>
+    <java.version>27</java.version>
   </properties>
 
   <dependencies>
