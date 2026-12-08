@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>BDB Digital</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===== LOGIN ===== -->
+  <section id="login-view" class="card">
+    <h1>BDB Digital</h1>
+    <form id="login-form">
+      <label>Usuario
+        <input id="username" type="text" value="cliente01" required />
+      </label>
+      <label>Contraseña
+        <input id="password" type="password" value="BdbDemo01*" required />
+      </label>
+      <button type="submit">Ingresar</button>
+    </form>
+    <p id="login-error" class="error"></p>
+  </section>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section id="dashboard-view" class="hidden">
+    <header class="topbar">
+      <h1>BDB Digital</h1>
+      <div>
+        <span id="current-user"></span>
+        <button id="logout-btn">Salir</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <article class="card">
+        <h2>Mi perfil</h2>
+        <pre id="profile"></pre>
+      </article>
+
+      <article class="card">
+        <h2>Mis productos</h2>
+        <ul id="products"></ul>
+      </article>
+
+      <article class="card">
+        <h2>Producto seleccionado</h2>
+        <pre id="product-detail">Selecciona un producto de la lista.</pre>
+      </article>
+
+      <article class="card">
+        <h2>Movimientos del producto</h2>
+        <table id="movements">
+          <thead>
+            <tr>
+              <th>ID</th><th>Fecha</th><th>Descripción</th>
+              <th>Tipo</th><th>Monto</th><th>Saldo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </article>
+    </main>
+
+    <p id="dashboard-error" class="error"></p>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
