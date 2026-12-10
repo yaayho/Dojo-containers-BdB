@@ -1,47 +1,47 @@
 // ============================================================
 // Configuración
 // ============================================================
-const API = '/api/v1'; // mismo origen → sin CORS
+
+// (backend en otro puerto):
+const API = 'http://localhost:8010/api/v1';
 let csrfToken = null;
 
 // ============================================================
 // Helpers
 // ============================================================
 
-async function fetchCsrfToken() {
-  const res = await fetch(`${API}/auth/csrf`, { credentials: 'include' });
-  if (!res.ok) throw new Error(`CSRF: HTTP ${res.status}`);
-  const data = await res.json();
-  csrfToken = data.token;
-  return csrfToken;
+function getCsrfTokenFromCookie() {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
 }
 
 async function apiGet(path) {
-  const res = await fetch(`${API}${path}`, {
-    method: 'GET',
-    credentials: 'include'
-  });
-  if (res.status === 401 || res.status === 403) {
-    showLogin();
-    throw new Error('Sesión expirada');
-  }
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return res.json();
+    const res = await fetch(`${API}${path}`, {
+        method: 'GET',
+        credentials: 'include'
+    });
+    if (res.status === 401 || res.status === 403) {
+        showLogin();
+        throw new Error('Sesión expirada');
+    }
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
 }
 
 async function apiPost(path, body) {
-  // Renueva el CSRF antes de cualquier POST (Spring puede invalidarlo)
-  await fetchCsrfToken();
-  const res = await fetch(`${API}${path}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-XSRF-TOKEN': csrfToken
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  return res;
+    const token = getCsrfTokenFromCookie();
+    if (!token) throw new Error('No hay cookie CSRF; recarga la página');
+
+    const res = await fetch(`${API}${path}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': token       // ← mismo valor que la cookie
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    return res;
 }
 
 // ============================================================
@@ -188,11 +188,15 @@ function formatMoney(n) {
 // ============================================================
 
 (async function boot() {
-  try {
-    await apiGet('/customers/me'); // ¿ya hay sesión?
-    showDashboard();
-    await loadDashboard();
-  } catch (_) {
-    showLogin();
-  }
+    try {
+        // 1. Asegura que exista la cookie XSRF-TOKEN
+        await fetch(`${API}/auth/csrf`, { credentials: 'include' });
+
+        // 2. ¿Ya hay sesión?
+        await apiGet('/customers/me');
+        showDashboard();
+        await loadDashboard();
+    } catch (_) {
+        showLogin();
+    }
 })();

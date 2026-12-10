@@ -4,7 +4,8 @@ spring:
     name: bdb-digital
 
   datasource:
-    url: jdbc:h2:file:./data/bdb-digital;DB_CLOSE_ON_EXIT=FALSE
+    #url: jdbc:h2:file:./data/bdb-digital;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:tcp://bdb-h2:9092//h2/bdb-digital;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
     username: sa
     password: sa

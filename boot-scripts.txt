@@ -1,0 +1,12 @@
+docker network create bdb-net
+
+docker build -t bdb-digital:container-database .
+docker run --name bdb-h2 --network bdb-net -p 9092:9092  -p 8082:8082 bdb-digital:container-database
+docker exec bdb-h2 java -cp /h2/h2.jar org.h2.tools.Shell -url "jdbc:h2:/h2/bdb-digital" -user sa -password sa
+
+mvn clean package
+docker build -t bdb-digital:container-backend .
+docker run --network bdb-net -p 8010:8010 bdb-digital:container-backend
+
+docker build -t bdb-digital:container-frontend .
+docker run --network bdb-net -p 8000:8000 bdb-digital:container-frontend

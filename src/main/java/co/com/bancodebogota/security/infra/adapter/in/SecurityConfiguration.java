@@ -24,7 +24,15 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
-import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;;
+import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
+
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.util.StringUtils;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.function.Supplier;
 
 @Configuration
 @EnableWebSecurity
@@ -113,9 +121,19 @@ public class SecurityConfiguration {
 
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
-                        .csrfTokenRequestHandler(csrfRequestHandler)
-                        .ignoringRequestMatchers(PathRequest.toH2Console())
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                        .ignoringRequestMatchers("/h2-console/**")
                 )
+
+                .cors(cors -> cors.configurationSource(request -> {
+                    var cfg = new org.springframework.web.cors.CorsConfiguration();
+                    cfg.setAllowedOrigins(java.util.List.of("http://localhost:8000"));
+                    cfg.setAllowedMethods(java.util.List.of("GET", "POST", "OPTIONS"));
+                    cfg.setAllowedHeaders(java.util.List.of("*"));
+                    cfg.setExposedHeaders(java.util.List.of("*"));
+                    cfg.setAllowCredentials(true);   // ← IMPRESCINDIBLE para cookies JSESSIONID
+                    return cfg;
+                }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/csrf",
@@ -139,5 +157,23 @@ public class SecurityConfiguration {
                 .logout(AbstractHttpConfigurer::disable);
 
         return http.build();
+    }
+}
+
+final class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler {
+    private final CsrfTokenRequestHandler plain = new CsrfTokenRequestAttributeHandler();
+    private final CsrfTokenRequestHandler xor = new XorCsrfTokenRequestAttributeHandler();
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response, Supplier<CsrfToken> csrfToken) {
+        this.xor.handle(request, response, csrfToken);
+        csrfToken.get(); // Fuerza la escritura de la cookie
+    }
+
+    @Override
+    public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
+        String headerValue = request.getHeader(csrfToken.getHeaderName());
+        return (StringUtils.hasText(headerValue) ? this.plain : this.xor)
+                .resolveCsrfTokenValue(request, csrfToken);
     }
 }

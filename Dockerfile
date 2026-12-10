@@ -8,7 +8,7 @@ WORKDIR /app
 COPY target/*.jar app.jar
 
 # Exponemos el puerto en el que corre la app (8010 según application.yml)
-EXPOSE 8010
+EXPOSE 8010 8002
 
 # Comando para ejecutar la aplicación
 ENTRYPOINT ["java", "-jar", "app.jar"]
