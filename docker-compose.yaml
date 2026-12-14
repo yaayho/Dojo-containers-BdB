@@ -1,0 +1,61 @@
+services:
+
+  bdb-h2:
+    build:
+      context: .
+      dockerfile: ./h2/Dockerfile
+    image: bdb-digital:optimized-container-database
+    container_name: bdb-h2
+    ports:
+      - "9092:9092"
+      - "8082:8082"
+    networks:
+      - bdb-net
+    healthcheck:
+      # Verifica que el servidor TCP responde (la BD se crea en el post_start)
+      test: ["CMD-SHELL", "java -cp /opt/h2/h2.jar org.h2.tools.Shell -url 'jdbc:h2:tcp://localhost:9092/bdb-digital' -user sa -password sa -sql 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    post_start:
+      - command: >
+          java -cp /opt/h2/h2.jar org.h2.tools.Shell
+          -url 'jdbc:h2:/opt/h2/data/bdb-digital'
+          -user sa -password sa
+          -sql 'CREATE TABLE IF NOT EXISTS INITIALIZED (ID INT PRIMARY KEY);'
+        user: h2user
+
+  bdb-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bdb-digital:optimized-container-backend
+    container_name: bdb-backend
+    ports:
+      - "8010:8010"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:h2:tcp://bdb-h2:9092/bdb-digital;DB_CLOSE_ON_EXIT=FALSE"
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: sa
+    depends_on:
+      - bdb-h2
+    networks:
+      - bdb-net
+
+  bdb-frontend:
+    build:
+      context: .
+      dockerfile: ./nginx/Dockerfile
+    image: bdb-digital:optimized-container-frontend
+    container_name: bdb-frontend
+    ports:
+      - "8000:8000"
+    depends_on:
+      - bdb-backend
+    networks:
+      - bdb-net
+
+networks:
+  bdb-net:
+    driver: bridge
